@@ -128,15 +128,15 @@ class InvoiceUploadAndOCRTests(TestCase):
             self.assertEqual(Invoice.objects.count(), 0)
 
     def test_successful_ocr_extraction(self):
-        png_path = Path(self.temp_media.name) / 'ocr_test_invoice.png'
-        png_path.write_bytes(_build_sample_invoice_png_bytes())
+                png_path = Path(self.temp_media.name) / 'ocr_test_invoice.png'
+                png_path.write_bytes(_build_sample_invoice_png_bytes())
 
-        result = extract_invoice_data(str(png_path), 'png')
-        self.assertTrue(len(result.raw_text) > 30)
-        self.assertEqual(result.fields.get('supplier_gstin'), '27AABCU9603R1ZM')
-        self.assertEqual(result.fields.get('buyer_gstin'), '27AADCB2230M1Z5')
-        self.assertIn('1042', result.fields.get('invoice_number', ''))
-        self.assertEqual(float(result.fields.get('taxable_amount')), 10000.0)
-        self.assertEqual(float(result.fields.get('cgst')), 900.0)
-        self.assertEqual(float(result.fields.get('sgst')), 900.0)
-        self.assertEqual(float(result.fields.get('total_amount')), 11800.0)
+                result = extract_invoice_data(str(png_path), 'png')
+                self.assertTrue(len(result.raw_text) > 30)
+                self.assertEqual(result.fields.get('supplier_gstin'), '27AABCU9603R1ZM')
+                self.assertEqual(result.fields.get('buyer_gstin'), '27AADCB2230M1Z5')
+                self.assertIn('1042', result.fields.get('invoice_number', ''))
+                self.assertEqual(float(result.fields.get('taxable_amount')), 10000.0)
+                self.assertEqual(float(result.fields.get('cgst')), 900.0)
+                self.assertEqual(float(result.fields.get('sgst')), 900.0)
+                self.assertEqual(float(result.fields.get('total_amount')), 11800.0)
