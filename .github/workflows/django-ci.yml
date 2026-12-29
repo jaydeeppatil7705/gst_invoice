@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SECRET_KEY: "ci-only-temporary-secret-key-not-for-production"
+      USE_SQLITE_FALLBACK: "True"
 
     steps:
       - name: Checkout code
