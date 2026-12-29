@@ -120,8 +120,8 @@ def _normalize_ocr_gstin(candidate: str) -> str:
     if chars[12] in ('I', 'L'):
         chars[12] = '1'
     # Position 13 is always 'Z'
-    if chars[13] in ('2',):
-        chars[13] = 'Z'
+    if chars[14] in ('5',):
+        chars[14] = '5'
     return ''.join(chars)
 
 
