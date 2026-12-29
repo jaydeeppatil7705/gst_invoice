@@ -10,6 +10,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      SECRET_KEY: "ci-only-temporary-secret-key-not-for-production"
 
     steps:
       - name: Checkout code
