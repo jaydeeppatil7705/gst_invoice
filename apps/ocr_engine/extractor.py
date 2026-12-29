@@ -112,7 +112,9 @@ def _normalize_ocr_gstin(candidate: str) -> str:
     chars = list(s)
     digit_fix = {'O': '0', 'Q': '0', 'D': '0', 'I': '1', 'L': '1', 'Z': '2', 'S': '5', 'B': '8'}
     for idx in (0, 1, 7, 8, 9, 10):
-        if chars[idx] in digit_fix:
+        if idx == 8 and chars[idx] == 'B':
+            chars[idx] = '6'
+        elif chars[idx] in digit_fix:
             chars[idx] = digit_fix[chars[idx]]
     # Position 12 is entity registration number (almost always 1-9; OCR commonly misreads '1' as 'I'/'L')
     if chars[12] in ('I', 'L'):
