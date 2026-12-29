@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Main Dashboard{% endblock %}
+{% block page_heading %}GST Compliance &amp; Anomaly Monitoring Dashboard{% endblock %}
+
+{% block content %}
+<div class="kpi-grid">
+  <div class="kpi-card kpi-total">
+    <div class="kpi-label">Total Invoices Uploaded</div>
+    <div class="kpi-value">{{ stats.total_invoices }}</div>
+  </div>
+  <div class="kpi-card kpi-valid">
+    <div class="kpi-label">Valid Invoices</div>
+    <div class="kpi-value">{{ stats.valid_invoices }}</div>
+  </div>
+  <div class="kpi-card kpi-invalid">
+    <div class="kpi-label">Invalid Invoices</div>
+    <div class="kpi-value">{{ stats.invalid_invoices }}</div>
+  </div>
+  <div class="kpi-card kpi-dup">
+    <div class="kpi-label">Duplicate Invoices</div>
+    <div class="kpi-value">{{ stats.duplicate_invoices }}</div>
+  </div>
+  <div class="kpi-card kpi-suspicious">
+    <div class="kpi-label">Suspicious (ML Review)</div>
+    <div class="kpi-value">{{ stats.suspicious_invoices }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Compliance &amp; Risk Breakdown</h2>
+    </div>
+    <div class="panel-body">
+      <img src="{{ status_chart }}" alt="Status Overview Chart" class="chart-img" />
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Isolation Forest Risk Distribution</h2>
+    </div>
+    <div class="panel-body">
+      <img src="{{ risk_chart }}" alt="Risk Score Distribution Chart" class="chart-img" />
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Recent Invoice Activity</h2>
+    <input type="search" id="tableQuickSearch" class="form-input" style="max-width: 260px;" placeholder="Filter recent invoices..." />
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Supplier GSTIN</th>
+          <th>Buyer GSTIN</th>
+          <th>Date</th>
+          <th>Total (INR)</th>
+          <th>Validation</th>
+          <th>Duplicate</th>
+          <th>ML Anomaly</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="searchableTableBody">
+        {% for inv in recent_invoices %}
+          <tr>
+            <td class="mono"><strong>{{ inv.invoice_number|default:"(Unparsed)" }}</strong></td>
+            <td class="mono">{{ inv.supplier_gstin|default:"—" }}</td>
+            <td class="mono">{{ inv.buyer_gstin|default:"—" }}</td>
+            <td>{{ inv.invoice_date|date:"Y-m-d"|default:"—" }}</td>
+            <td>{% if inv.total_amount %}₹{{ inv.total_amount }}{% else %}—{% endif %}</td>
+            <td>
+              {% if not inv.is_confirmed %}
+                <span class="badge badge-neutral">Pending Review</span>
+              {% elif inv.validation.status == 'VALID' %}
+                <span class="badge badge-valid">Valid</span>
+              {% elif inv.validation.status == 'INVALID' %}
+                <span class="badge badge-invalid">Invalid</span>
+              {% else %}
+                <span class="badge badge-warn">Requires Review</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if inv.has_duplicate %}
+                <span class="badge badge-dup">Duplicate</span>
+              {% else %}
+                <span class="badge badge-neutral">Unique</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if inv.anomaly_result %}
+                {% if inv.anomaly_result.is_anomaly %}
+                  <span class="badge badge-invalid">Flagged ({{ inv.anomaly_result.risk_score|floatformat:0 }})</span>
+                {% else %}
+                  <span class="badge badge-valid">Normal ({{ inv.anomaly_result.risk_score|floatformat:0 }})</span>
+                {% endif %}
+              {% else %}
+                <span class="badge badge-neutral">—</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if inv.is_confirmed %}
+                <a href="{% url 'invoices:detail' inv.pk %}" class="btn btn-secondary btn-sm">Details</a>
+              {% else %}
+                <a href="{% url 'invoices:review' inv.pk %}" class="btn btn-primary btn-sm">Verify OCR</a>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="9" style="text-align:center; padding: 28px; color: #64748b;">
+              No invoices uploaded yet. <a href="{% url 'invoices:upload' %}">Upload your first GST invoice</a> to begin.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="disclaimer-note">
+  <strong>Scope Note (Stage 1 / 50% Implementation):</strong>
+  GSTIN and tax checks use local format and arithmetic rules (not live GSTN portal verification).
+  Isolation Forest results indicate potential anomalies requiring manual review and do not represent confirmed GST fraud.
+</div>
+{% endblock %}

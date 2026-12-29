@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}Invoice #{{ invoice.pk }} Details{% endblock %}
+{% block page_heading %}Invoice Details: {{ invoice.invoice_number|default:invoice.original_filename }}{% endblock %}
+
+{% block content %}
+<div style="display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;">
+  <a href="{% url 'invoices:review' invoice.pk %}" class="btn btn-secondary">Edit Extracted Fields</a>
+  <form method="post" action="{% url 'invoices:reanalyze' invoice.pk %}">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-primary">Re-run Validation &amp; ML Screening</button>
+  </form>
+</div>
+
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Extracted &amp; Verified Invoice Data</h2>
+      <span class="badge {% if invoice.is_confirmed %}badge-valid{% else %}badge-warn{% endif %}">
+        {% if invoice.is_confirmed %}Confirmed{% else %}Draft{% endif %}
+      </span>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <tbody>
+          <tr><th>Original File</th><td>{{ invoice.original_filename }} (<a href="{{ invoice.file.url }}" target="_blank" rel="noopener">View</a>)</td></tr>
+          <tr><th>Supplier Name</th><td>{{ invoice.supplier_name|default:"—" }}</td></tr>
+          <tr><th>Supplier GSTIN</th><td class="mono">{{ invoice.supplier_gstin|default:"—" }}</td></tr>
+          <tr><th>Buyer Name</th><td>{{ invoice.buyer_name|default:"—" }}</td></tr>
+          <tr><th>Buyer GSTIN</th><td class="mono">{{ invoice.buyer_gstin|default:"—" }}</td></tr>
+          <tr><th>Invoice Number</th><td class="mono">{{ invoice.invoice_number|default:"—" }}</td></tr>
+          <tr><th>Invoice Date</th><td>{{ invoice.invoice_date|date:"Y-m-d"|default:"—" }}</td></tr>
+          <tr><th>Taxable Amount</th><td>₹{{ invoice.taxable_amount|default:"0.00" }}</td></tr>
+          <tr><th>CGST / SGST / IGST</th><td>₹{{ invoice.cgst|default:"0.00" }} / ₹{{ invoice.sgst|default:"0.00" }} / ₹{{ invoice.igst|default:"0.00" }}</td></tr>
+          <tr><th>Total Invoice Amount</th><td><strong>₹{{ invoice.total_amount|default:"0.00" }}</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 20px;">
+    <div class="panel" style="margin-bottom: 0;">
+      <div class="panel-header">
+        <h2 class="panel-title">GST Validation Outcome</h2>
+        {% if validation %}
+          {% if validation.status == 'VALID' %}
+            <span class="badge badge-valid">Valid</span>
+          {% elif validation.status == 'INVALID' %}
+            <span class="badge badge-invalid">Invalid</span>
+          {% else %}
+            <span class="badge badge-warn">Requires Review</span>
+          {% endif %}
+        {% endif %}
+      </div>
+      <div class="panel-body">
+        {% if validation %}
+          {% if validation.issues %}
+            <ul style="margin: 0 0 12px; padding-left: 18px; color: #991b1b;">
+              {% for issue in validation.issues %}
+                <li>{{ issue }}</li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p style="margin: 0 0 10px; color: #166534; font-weight: 600;">
+              All mandatory fields, GSTIN format checks, and GST tax calculations passed.
+            </p>
+          {% endif %}
+          <div class="disclaimer-note">{{ validation.notes }}</div>
+        {% else %}
+          <p style="margin: 0; color: #64748b;">Validation has not been executed yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom: 0;">
+      <div class="panel-header">
+        <h2 class="panel-title">Duplicate Detection</h2>
+        {% if has_duplicate %}
+          <span class="badge badge-dup">Duplicate Warning</span>
+        {% else %}
+          <span class="badge badge-valid">No Duplicates</span>
+        {% endif %}
+      </div>
+      <div class="panel-body">
+        {% for dup in duplicates %}
+          <div class="alert {% if dup.is_duplicate %}alert-warning{% else %}alert-success{% endif %}" style="margin-bottom: 8px;">
+            {{ dup.warning_message }}
+            {% if dup.matched_invoice %}
+              (<a href="{% url 'invoices:detail' dup.matched_invoice.pk %}">View Invoice #{{ dup.matched_invoice.pk }}</a>)
+            {% endif %}
+          </div>
+        {% empty %}
+          <p style="margin: 0; color: #64748b;">No duplicate analysis recorded.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom: 0;">
+      <div class="panel-header">
+        <h2 class="panel-title">ML Anomaly Screening (Isolation Forest)</h2>
+        {% if anomaly %}
+          {% if anomaly.is_anomaly %}
+            <span class="badge badge-invalid">Potential Anomaly ({{ anomaly.risk_score|floatformat:1 }}/100)</span>
+          {% else %}
+            <span class="badge badge-valid">Normal ({{ anomaly.risk_score|floatformat:1 }}/100)</span>
+          {% endif %}
+        {% endif %}
+      </div>
+      <div class="panel-body">
+        {% if anomaly %}
+          <div style="margin-bottom: 10px;">
+            <strong>Risk Level:</strong> {{ anomaly.risk_level }} |
+            <strong>Isolation Score:</strong> <span class="mono">{{ anomaly.anomaly_score }}</span> |
+            <strong>Model:</strong> <span class="mono">{{ anomaly.model_version }}</span>
+          </div>
+          <ul style="margin: 0 0 12px; padding-left: 18px;">
+            {% for reason in anomaly.reasons %}
+              <li>{{ reason }}</li>
+            {% endfor %}
+          </ul>
+          <div class="disclaimer-note">
+            ML output flags statistical outliers for manual audit review only; it does not confirm GST fraud.
+          </div>
+        {% else %}
+          <p style="margin: 0; color: #64748b;">Anomaly detection has not been executed yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

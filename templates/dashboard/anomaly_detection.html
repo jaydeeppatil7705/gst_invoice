@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}ML Anomaly Detection{% endblock %}
+{% block page_heading %}ML Anomaly Detection (Isolation Forest){% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">
+      Isolation Forest Screening ({{ flagged_count }} Potential Anomalies / {{ total_analyzed }} Analyzed)
+    </h2>
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <a href="{% url 'dashboard:anomalies' %}" class="btn btn-sm {% if not only_flagged %}btn-primary{% else %}btn-secondary{% endif %}">All Analyzed</a>
+      <a href="?flagged=1" class="btn btn-sm {% if only_flagged %}btn-primary{% else %}btn-secondary{% endif %}">Flagged Only</a>
+      <form method="post" action="{% url 'dashboard:anomalies' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-secondary btn-sm">Retrain Isolation Forest</button>
+      </form>
+    </div>
+  </div>
+  <div class="panel-body">
+    <img src="{{ risk_chart }}" alt="Risk Distribution Chart" class="chart-img" style="max-width: 680px; margin-bottom: 18px;" />
+    <div class="disclaimer-note" style="margin-bottom: 16px;">
+      Initial Isolation Forest model trained on labelled synthetic GST invoice baseline + confirmed database records.
+      Flagged records indicate statistical anomalies requiring human review, not confirmed fraud.
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Supplier GSTIN</th>
+          <th>Total (INR)</th>
+          <th>Risk Score</th>
+          <th>Risk Level</th>
+          <th>Decision Score</th>
+          <th>Screening Indicators</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in anomalies %}
+          <tr>
+            <td class="mono"><strong>{{ item.invoice.invoice_number|default:"(Unparsed)" }}</strong></td>
+            <td class="mono">{{ item.invoice.supplier_gstin|default:"—" }}</td>
+            <td>₹{{ item.invoice.total_amount|default:"0.00" }}</td>
+            <td><strong>{{ item.risk_score|floatformat:1 }} / 100</strong></td>
+            <td>
+              {% if item.risk_level == 'HIGH' %}
+                <span class="badge badge-invalid">High (Review)</span>
+              {% elif item.risk_level == 'MEDIUM' %}
+                <span class="badge badge-warn">Medium</span>
+              {% else %}
+                <span class="badge badge-valid">Low</span>
+              {% endif %}
+            </td>
+            <td class="mono">{{ item.anomaly_score }}</td>
+            <td>{{ item.reasons|join:" | " }}</td>
+            <td><a href="{% url 'invoices:detail' item.invoice.pk %}" class="btn btn-secondary btn-sm">Inspect</a></td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="8" style="text-align:center; padding: 28px; color: #64748b;">
+              No anomaly results recorded yet.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

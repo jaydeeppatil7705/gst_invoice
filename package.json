@@ -1,0 +1,12 @@
+{
+  "name": "gst-invoice-monitor-frontend",
+  "version": "0.5.0",
+  "description": "TypeScript frontend modules for Realtime GST/Invoice Validation and Anomaly Detection using ML",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

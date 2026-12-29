@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Upload Invoice{% endblock %}
+{% block page_heading %}Invoice Upload &amp; EasyOCR Extraction{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Upload GST Invoice Document</h2>
+    </div>
+    <div class="panel-body">
+      <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+
+        {% if form.invoice_file.errors %}
+          <div class="alert alert-error" style="margin-bottom: 14px;">
+            {{ form.invoice_file.errors.0 }}
+          </div>
+        {% endif %}
+
+        <div class="dropzone" id="uploadDropzone">
+          <div style="font-weight: 600; font-size: 15px; color: #0f172a;">
+            Drag &amp; drop a GST invoice or browse file
+          </div>
+          <div style="font-size: 12.5px; color: #64748b; margin-top: 4px;">
+            Supported formats: PDF, JPG, JPEG, PNG (max 10 MB)
+          </div>
+          <div>{{ form.invoice_file }}</div>
+          <div class="selected-file-label" id="selectedFileName">
+            No file selected yet (PDF, JPG, JPEG, PNG up to 10 MB)
+          </div>
+        </div>
+
+        <div style="margin-top: 18px; display: flex; justify-content: flex-end;">
+          <button type="submit" class="btn btn-primary">Upload &amp; Extract Fields with OCR</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Processing Pipeline (Stage 1)</h2>
+    </div>
+    <div class="panel-body">
+      <ol style="margin: 0; padding-left: 18px; color: #334155; display: flex; flex-direction: column; gap: 10px;">
+        <li><strong>File Validation:</strong> Verifies format (PDF, JPG, JPEG, PNG), file size, and header integrity.</li>
+        <li><strong>OpenCV Preprocessing:</strong> Grayscale conversion, bilateral denoising, CLAHE contrast enhancement, and deskewing.</li>
+        <li><strong>EasyOCR Extraction:</strong> Extracts Supplier/Buyer GSTIN, Invoice Number, Date, Names, Taxable Amount, CGST, SGST, IGST, and Total.</li>
+        <li><strong>Human-in-the-Loop Edit:</strong> Review and correct any OCR mistakes before running GST validation, duplicate detection, and Isolation Forest screening.</li>
+      </ol>
+
+      {% if recent_drafts %}
+        <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 18px 0;" />
+        <h3 style="font-size: 13px; margin: 0 0 10px; color: #475569;">Pending OCR Reviews</h3>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          {% for draft in recent_drafts %}
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 13px;">
+              <span>{{ draft.original_filename }}</span>
+              <a href="{% url 'invoices:review' draft.pk %}" class="btn btn-secondary btn-sm">Resume Review</a>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

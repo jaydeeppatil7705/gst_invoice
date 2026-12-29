@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Verify Extracted Invoice{% endblock %}
+{% block page_heading %}Verify &amp; Correct OCR-Extracted Invoice Fields{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Uploaded Document ({{ invoice.original_filename }})</h2>
+      <span class="badge badge-info">
+        OCR Confidence: {{ invoice.ocr_confidence|default:"0.0"|floatformat:1 }}%
+      </span>
+    </div>
+    <div class="panel-body">
+      {% if invoice.file_type == 'pdf' %}
+        <div class="alert alert-info" style="margin-bottom: 14px;">
+          PDF uploaded. <a href="{{ invoice.file.url }}" target="_blank" rel="noopener">Open PDF in new tab</a>
+        </div>
+      {% else %}
+        <img src="{{ invoice.file.url }}" alt="Uploaded Invoice" class="invoice-preview-img" style="margin-bottom: 14px;" />
+      {% endif %}
+
+      <div style="font-size: 12.5px; font-weight: 600; color: #475569; margin-bottom: 6px;">Raw OCR Output</div>
+      <div class="ocr-raw-box">{{ invoice.raw_ocr_text|default:"No OCR text captured." }}</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2 class="panel-title">Editable Extracted Fields</h2>
+      <span class="badge badge-warn">Verify Before Saving</span>
+    </div>
+    <div class="panel-body">
+      <form method="post" novalidate>
+        {% csrf_token %}
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label" for="{{ form.supplier_gstin.id_for_label }}">
+              Supplier GSTIN
+              <span id="supplierGstinBadge" class="inline-hint badge-neutral">Checking</span>
+            </label>
+            {{ form.supplier_gstin }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.buyer_gstin.id_for_label }}">
+              Buyer GSTIN
+              <span id="buyerGstinBadge" class="inline-hint badge-neutral">Checking</span>
+            </label>
+            {{ form.buyer_gstin }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.invoice_number.id_for_label }}">Invoice Number</label>
+            {{ form.invoice_number }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.invoice_date.id_for_label }}">
+              Invoice Date
+              {% if invoice.invoice_date_raw and not invoice.invoice_date %}
+                <span class="inline-hint badge-warn">Raw: {{ invoice.invoice_date_raw }}</span>
+              {% endif %}
+            </label>
+            {{ form.invoice_date }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.supplier_name.id_for_label }}">Supplier Name</label>
+            {{ form.supplier_name }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.buyer_name.id_for_label }}">Buyer Name</label>
+            {{ form.buyer_name }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.taxable_amount.id_for_label }}">Taxable Amount (INR)</label>
+            {{ form.taxable_amount }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.cgst.id_for_label }}">CGST (INR)</label>
+            {{ form.cgst }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.sgst.id_for_label }}">SGST (INR)</label>
+            {{ form.sgst }}
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="{{ form.igst.id_for_label }}">IGST (INR)</label>
+            {{ form.igst }}
+          </div>
+
+          <div class="form-group full-width">
+            <label class="form-label" for="{{ form.total_amount.id_for_label }}">Total Invoice Amount (INR)</label>
+            {{ form.total_amount }}
+          </div>
+        </div>
+
+        <div id="liveTaxPreview" class="calc-preview is-warn">Calculating tax summary...</div>
+
+        <div style="margin-top: 18px; display: flex; gap: 10px; justify-content: flex-end;">
+          <a href="{% url 'invoices:upload' %}" class="btn btn-secondary">Cancel</a>
+          <button type="submit" class="btn btn-primary">Save &amp; Run GST + ML Analysis</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="{% static 'js/invoice_review.js' %}"></script>
+{% endblock %}

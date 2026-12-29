@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Duplicate Detection{% endblock %}
+{% block page_heading %}Duplicate Invoice Detection{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Duplicate Matches ({{ total_flagged }} Invoice(s) Flagged)</h2>
+    <div style="display: flex; gap: 8px;">
+      <a href="{% url 'dashboard:duplicates' %}" class="btn btn-sm {% if not show_all %}btn-primary{% else %}btn-secondary{% endif %}">Flagged Only</a>
+      <a href="?all=1" class="btn btn-sm {% if show_all %}btn-primary{% else %}btn-secondary{% endif %}">Show All Checks</a>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Uploaded Invoice</th>
+          <th>Matched Invoice</th>
+          <th>Match Type</th>
+          <th>Similarity</th>
+          <th>Matched Fields</th>
+          <th>Warning Message</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rec in records %}
+          <tr>
+            <td>
+              <a href="{% url 'invoices:detail' rec.invoice.pk %}" class="mono">
+                #{{ rec.invoice.pk }} ({{ rec.invoice.invoice_number|default:"N/A" }})
+              </a>
+            </td>
+            <td>
+              {% if rec.matched_invoice %}
+                <a href="{% url 'invoices:detail' rec.matched_invoice.pk %}" class="mono">
+                  #{{ rec.matched_invoice.pk }} ({{ rec.matched_invoice.invoice_number|default:"N/A" }})
+                </a>
+              {% else %}
+                —
+              {% endif %}
+            </td>
+            <td>
+              {% if rec.match_type == 'EXACT' %}
+                <span class="badge badge-invalid">Exact Duplicate</span>
+              {% elif rec.match_type == 'PARTIAL' %}
+                <span class="badge badge-dup">Partial Match</span>
+              {% else %}
+                <span class="badge badge-valid">Unique</span>
+              {% endif %}
+            </td>
+            <td>{{ rec.similarity_score|floatformat:2 }}</td>
+            <td class="mono">{{ rec.matched_fields|join:", "|default:"—" }}</td>
+            <td>{{ rec.warning_message }}</td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="6" style="text-align:center; padding: 28px; color: #64748b;">
+              No duplicate invoice alerts found.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

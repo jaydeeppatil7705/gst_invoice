@@ -1,0 +1,79 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}GST Invoice Monitor{% endblock %} | Realtime GST/Invoice Validation &amp; Anomaly Detection</title>
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="appSidebar">
+      <div class="sidebar-brand">
+        <div class="brand-title">GST Invoice Monitor</div>
+        <div class="brand-subtitle">Realtime Validation &amp; ML Screening</div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Monitoring</div>
+        <a href="{% url 'dashboard:index' %}" class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}">
+          Dashboard Overview
+        </a>
+        <a href="{% url 'invoices:upload' %}" class="nav-link {% if request.resolver_match.url_name == 'upload' or request.resolver_match.url_name == 'review' %}active{% endif %}">
+          Upload &amp; OCR Scan
+        </a>
+
+        <div class="nav-section-label">Analysis Modules</div>
+        <a href="{% url 'dashboard:validations' %}" class="nav-link {% if request.resolver_match.url_name == 'validations' %}active{% endif %}">
+          Validation Results
+        </a>
+        <a href="{% url 'dashboard:duplicates' %}" class="nav-link {% if request.resolver_match.url_name == 'duplicates' %}active{% endif %}">
+          Duplicate Detection
+        </a>
+        <a href="{% url 'dashboard:anomalies' %}" class="nav-link {% if request.resolver_match.url_name == 'anomalies' %}active{% endif %}">
+          Anomaly Detection (ML)
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div>Signed in as <strong>{{ request.user.username }}</strong></div>
+        {% if request.user.organization %}
+          <div>{{ request.user.organization }}</div>
+        {% endif %}
+        <form method="post" action="{% url 'accounts:logout' %}" style="margin-top: 10px;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-secondary btn-sm" style="width: 100%;">Sign Out</button>
+        </form>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="sidebar-toggle-btn" id="sidebarToggle">Menu</button>
+          <h1 class="topbar-title">{% block page_heading %}Dashboard{% endblock %}</h1>
+        </div>
+        <div class="topbar-right">
+          <a href="{% url 'invoices:upload' %}" class="btn btn-primary btn-sm">+ Upload Invoice</a>
+        </div>
+      </header>
+
+      <main class="content-container">
+        {% if messages %}
+          <div class="alerts-stack">
+            {% for message in messages %}
+              <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="{% static 'js/main.js' %}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Validation Results{% endblock %}
+{% block page_heading %}GST Validation Results{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="panel-header">
+    <h2 class="panel-title">Rule-Based GST Validation Log</h2>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <a href="{% url 'dashboard:validations' %}" class="btn btn-sm {% if not status_filter %}btn-primary{% else %}btn-secondary{% endif %}">All</a>
+      <a href="?status=VALID" class="btn btn-sm {% if status_filter == 'VALID' %}btn-primary{% else %}btn-secondary{% endif %}">Valid</a>
+      <a href="?status=REQUIRES_REVIEW" class="btn btn-sm {% if status_filter == 'REQUIRES_REVIEW' %}btn-primary{% else %}btn-secondary{% endif %}">Requires Review</a>
+      <a href="?status=INVALID" class="btn btn-sm {% if status_filter == 'INVALID' %}btn-primary{% else %}btn-secondary{% endif %}">Invalid</a>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Supplier GSTIN</th>
+          <th>Status</th>
+          <th>GSTIN Format</th>
+          <th>Tax Math</th>
+          <th>Detected Issues</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in validations %}
+          <tr>
+            <td class="mono"><strong>{{ v.invoice.invoice_number|default:"(Unparsed)" }}</strong></td>
+            <td class="mono">{{ v.invoice.supplier_gstin|default:"—" }}</td>
+            <td>
+              {% if v.status == 'VALID' %}
+                <span class="badge badge-valid">Valid</span>
+              {% elif v.status == 'INVALID' %}
+                <span class="badge badge-invalid">Invalid</span>
+              {% else %}
+                <span class="badge badge-warn">Requires Review</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if v.supplier_gstin_valid and v.buyer_gstin_valid %}
+                <span class="badge badge-valid">Both OK</span>
+              {% else %}
+                <span class="badge badge-invalid">Check GSTIN</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if v.tax_calculation_valid and v.total_amount_valid %}
+                <span class="badge badge-valid">Verified</span>
+              {% else %}
+                <span class="badge badge-invalid">Mismatch</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if v.issues %}
+                {{ v.issues|join:" | " }}
+              {% else %}
+                <span style="color: #166534;">None</span>
+              {% endif %}
+            </td>
+            <td><a href="{% url 'invoices:detail' v.invoice.pk %}" class="btn btn-secondary btn-sm">Inspect</a></td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="7" style="text-align:center; padding: 28px; color: #64748b;">
+              No validation records match the current filter.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
