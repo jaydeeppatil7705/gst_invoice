@@ -119,8 +119,10 @@ def _normalize_ocr_gstin(candidate: str) -> str:
     # Position 12 is entity registration number (almost always 1-9; OCR commonly misreads '1' as 'I'/'L')
     if chars[12] in ('I', 'L'):
         chars[12] = '1'
+    if chars[13] in ('2',):
+        chars[13] = 'Z'
     # Position 13 is always 'Z'
-    if chars[14] in ('5',):
+    if chars[14] in ('S',):
         chars[14] = '5'
     return ''.join(chars)
 
