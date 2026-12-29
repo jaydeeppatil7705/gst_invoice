@@ -170,7 +170,8 @@ def parse_gst_invoice_fields(raw_text: str) -> Dict[str, Any]:
 
     for ln in lines:
         upper = ln.upper()
-        m = GSTIN_PATTERN.search(upper) or GSTIN_LOOSE_PATTERN.search(upper)
+        gstin_text = re.sub(r'(?<=\d)\s+(?=[A-Z0-9])', '', upper)
+        m = GSTIN_PATTERN.search(gstin_text) or GSTIN_LOOSE_PATTERN.search(gstin_text)
         if not m:
             continue
         gstin_val = _normalize_ocr_gstin(m.group(1))
