@@ -128,17 +128,32 @@ def _normalize_ocr_gstin(candidate: str) -> str:
 
 
 def _extract_last_amount(line: str) -> Optional[str]:
-    """Extract the rightmost currency amount on a line (typical in tabular invoice summaries)."""
-    matches = AMOUNT_PATTERN.findall(line)
+    """Extract the rightmost currency amount and correct common OCR digit errors."""
+    amount_pattern = re.compile(
+        r'(?<![A-Z0-9])([0-9OQDI,]+(?:\.[0-9OQDI]+)?)(?![A-Z0-9])',
+        re.IGNORECASE,
+    )
+
+    matches = amount_pattern.findall(line)
     valid = []
-    for m in matches:
-        cleaned = m.replace(',', '').strip()
-        if cleaned and cleaned != '.':
-            try:
-                float(cleaned)
-                valid.append(cleaned)
-            except ValueError:
-                continue
+
+    for match in matches:
+        cleaned = match.replace(',', '').upper()
+        digit_fix = {
+            'O': '0',
+            'Q': '0',
+            'D': '0',
+            'I': '1',
+        }
+
+        cleaned = ''.join(digit_fix.get(ch, ch) for ch in cleaned)
+
+        try:
+            float(cleaned)
+            valid.append(cleaned)
+        except ValueError:
+            continue
+
     return valid[-1] if valid else None
 
 
