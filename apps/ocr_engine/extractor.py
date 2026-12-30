@@ -277,7 +277,14 @@ def parse_gst_invoice_fields(raw_text: str) -> Dict[str, Any]:
 
         if any(
             k in lower
-            for k in ('total invoice amount', 'grand total', 'invoice total', 'total amount', 'net payable')
+                for k in (
+                    'total invoice amount',
+                    'total involce amount',
+                    'grand total',
+                    'invoice total',
+                    'total amount',
+                    'net payable',
+                )
         ):
             amt = _extract_last_amount(ln)
             if amt is not None:
