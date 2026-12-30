@@ -304,6 +304,29 @@ def parse_gst_invoice_fields(raw_text: str) -> Dict[str, Any]:
                 if amt is not None:
                     fields['total_amount'] = amt
                     break
+                    # Fallback: recover total when OCR misses the taxable amount
+    # and detects only the combined tax amount.
+    if (
+        fields['total_amount'] is not None
+        and fields['taxable_amount'] is not None
+        and fields['cgst'] is not None
+        and fields['sgst'] is not None
+        and fields['igst'] is not None
+    ):
+        taxable = float(fields['taxable_amount'])
+        cgst = float(fields['cgst'])
+        sgst = float(fields['sgst'])
+        igst = float(fields['igst'])
+        detected_total = float(fields['total_amount'])
+
+        tax_total = cgst + sgst + igst
+
+        if (
+            taxable > 0
+            and detected_total < taxable
+            and abs(detected_total - tax_total) < 0.01
+        ):
+            fields['total_amount'] = f"{taxable + tax_total:.2f}"
 
     return fields
 
