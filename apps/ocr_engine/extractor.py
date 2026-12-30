@@ -201,7 +201,7 @@ def parse_gst_invoice_fields(raw_text: str) -> Dict[str, Any]:
         # Invoice number
         if not fields['invoice_number']:
             inv_match = re.search(
-               r'(?:invoice\s*(?:no\.?|na\.?|number|#)|inv\s*(?:no\.?|na\.?|#)|bill\s*(?:no\.?|na\.?|number))\s*[:\-]?\s*([A-Z0-9][A-Z0-9\-/]{1,30})',
+               r'(?:invo[il]ce\s*(?:no\.?|na\.?|number|#)|inv\s*(?:no\.?|na\.?|#)|bill\s*(?:no\.?|na\.?|number))\s*[:\-]?\s*([A-Z0-9][A-Z0-9\-/]{1,30})',
                 ln,
                 re.IGNORECASE,
             )
